@@ -4,7 +4,8 @@
 import { APP } from './config.js';
 
 const NAV = [
-  { id: 'monitor',  label: '运行监控', href: 'index.html',          icon: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6"/>' },
+  { id: 'monitor',  label: '运行监控', href: 'index.html', icon: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6"/>' },
+  { id: 'captures', label: '抓拍记录', href: 'pages/captures.html', icon: '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3"/>' },
   { id: 'records',  label: '任务记录', href: 'pages/records.html',  icon: '<path d="M8 6h11M8 12h11M8 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none"/>' },
   { id: 'stats',    label: '分类统计', href: 'pages/stats.html',    icon: '<path d="M5 20V12M12 20V5M19 20V9"/>' },
   { id: 'settings', label: '参数配置', href: 'pages/settings.html', icon: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.2M12 18.8V21M21 12h-2.2M5.2 12H3M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6M18.4 18.4l-1.6-1.6M7.2 7.2L5.6 5.6"/>' },

@@ -5,6 +5,7 @@
 
 import { COLORS, ERROR_META } from './config.js';
 import { getState, update, pushEvent } from './store.js';
+import { recordMockCapture } from './captures.js';
 
 const ERRORS = Object.keys(ERROR_META);
 
@@ -45,7 +46,7 @@ export function createMockEngine() {
   /** 生成一条事件并入库(最新的在前,event_id 唯一、幂等)
       模拟引擎产生的事件一律 mode=simulation(诚实标记,不冒充实机)。 */
   function emit(taskId, suffix, fields) {
-    pushEvent({
+    const event = {
       event_id: `${taskId}-${suffix}`,
       task_id: taskId,
       occurred_at_ms: Date.now(),
@@ -55,7 +56,9 @@ export function createMockEngine() {
       started_at_ms: null, finished_at_ms: null,
       error_code: null, mode: 'simulation', result_basis: 'none',
       ...fields,
-    });
+    };
+    recordMockCapture(event, getState().config.workspace);
+    pushEvent(event);
   }
 
   /** 停止:立即停止派发新动作,在途任务记为 stopped,≤1s 回到待机 */

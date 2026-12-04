@@ -17,3 +17,6 @@ server/data/
 *.db-journal
 *.db-wal
 *.db-shm
+
+# Course model resources supplied separately
+/WeNet/

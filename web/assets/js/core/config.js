@@ -6,6 +6,8 @@ export const APP = {
     // 'mock':本地模拟引擎驱动(无硬件演示用); 'real':轮询后端 HTTP 接口
     mode: 'mock',
     baseUrl: '/api',   // real 模式下的后端地址
+    capturesUrl: '',   // 联调时填写返回抓拍列表的 URL
+    speechUrl: 'http://127.0.0.1:8010/transcribe',
     pollMs: 1000,      // real 模式轮询周期(≤1s,对应"事件写入至展示 ≤1s")
   },
 };

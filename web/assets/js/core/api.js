@@ -23,24 +23,27 @@ export function init() {
 export const commands = {
   start() {
     if (APP.api.mode === 'mock') {
-      if (engine.commandStart()) showToast('任务已启动');
-      return;
+      const accepted = engine.commandStart();
+      if (accepted) showToast('任务已启动');
+      return Promise.resolve({ accepted });
     }
-    sendCommand({ action: 'start' });
+    return sendCommand({ action: 'start' });
   },
   stop() {
     if (APP.api.mode === 'mock') {
-      if (engine.commandStop()) showToast('已下发停止,机械臂 ≤1s 内停止派发');
-      return;
+      const accepted = engine.commandStop();
+      if (accepted) showToast('已下发停止,机械臂 ≤1s 内停止派发');
+      return Promise.resolve({ accepted });
     }
-    sendCommand({ action: 'stop' });
+    return sendCommand({ action: 'stop' });
   },
   selfCheck() {
     if (APP.api.mode === 'mock') {
-      if (engine.commandSelfCheck()) showToast('开始开机自检');
-      return;
+      const accepted = engine.commandSelfCheck();
+      if (accepted) showToast('开始开机自检');
+      return Promise.resolve({ accepted });
     }
-    sendCommand({ action: 'self_check' });
+    return sendCommand({ action: 'self_check' });
   },
   demo(action) {
     if (APP.api.mode === 'mock') {
@@ -81,9 +84,12 @@ async function sendCommand(body) {
       body: JSON.stringify({ request_id: crypto.randomUUID(), ...body }),
     });
     const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || '控制服务返回错误');
     if (!data.accepted) showToast(`指令未接受:${data.error_code || '未知错误'}`, 'error');
+    return data;
   } catch {
     showToast('无法连接后端服务', 'error');
+    return { accepted: false, error_code: 'CONTROL_UNAVAILABLE' };
   }
 }
 

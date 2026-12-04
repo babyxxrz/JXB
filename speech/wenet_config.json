@@ -1,0 +1,22 @@
+{
+  "verified": false,
+  "model": "../WeNet/offline_encoder.om",
+  "vocab": "../WeNet/vocab.txt",
+  "device": 0,
+  "sample_rate": 16000,
+  "max_seconds": 30,
+  "frame_length_ms": 25,
+  "frame_shift_ms": 10,
+  "snip_edges": true,
+  "mel_bins": 80,
+  "sample_scale": 32768,
+  "max_frames": 0,
+  "feature_input": 0,
+  "length_input": null,
+  "length_dtype": "int32",
+  "feature_dtype": "float32",
+  "output_index": 0,
+  "output_kind": "ctc_logits",
+  "blank_id": 0,
+  "ignored_tokens": ["<blank>", "<unk>", "<sos/eos>"]
+}

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>抓拍记录 · 机械臂分拣</title>
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/captures.css">
+</head>
+<body data-page="captures">
+  <div class="app">
+    <aside id="sidebar"></aside>
+    <main class="main">
+      <header class="page-head">
+        <h1>抓拍记录</h1>
+        <p id="capture-filter" hidden><a href="captures.html">查看全部抓拍</a></p>
+      </header>
+      <p id="capture-status" class="capture-empty" role="status">正在读取抓拍记录…</p>
+      <div id="capture-gallery" class="capture-gallery"></div>
+    </main>
+  </div>
+  <dialog id="capture-detail" class="capture-detail" aria-labelledby="capture-title">
+    <header>
+      <h2 id="capture-title"></h2>
+      <form method="dialog"><button class="btn" type="submit">关闭</button></form>
+    </header>
+    <div id="capture-preview"></div>
+    <label><input id="capture-annotations" type="checkbox" checked> 显示检测标注</label>
+    <p class="capture-meta" id="capture-info"></p>
+  </dialog>
+  <script type="module" src="../assets/js/pages/captures.js"></script>
+</body>
+</html>

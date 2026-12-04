@@ -6,46 +6,125 @@
   <title>运行监控 · 机械臂垃圾分拣</title>
   <link rel="stylesheet" href="assets/css/base.css">
   <link rel="stylesheet" href="assets/css/pages.css">
+  <link rel="stylesheet" href="assets/css/workbench.css">
+  <link rel="stylesheet" href="assets/css/captures.css">
 </head>
 <body data-page="monitor">
   <div class="app">
     <aside id="sidebar"></aside>
     <main class="main">
       <header class="page-head">
-        <h1>运行监控</h1>
-        <p>设备状态、任务启停与实时事件流</p>
+        <h1>任意位置分拣工作台</h1>
       </header>
 
-      <section class="card hero" id="hero"></section>
+      <section class="card workbench-toolbar" aria-label="设备状态和任务控制">
+        <div class="hero" id="hero"></div>
+        <div class="control-group">
+          <button type="button" class="btn btn-primary" id="btn-start">启动任务</button>
+          <button type="button" class="btn btn-danger" id="btn-stop">停止任务</button>
+          <button type="button" class="btn" id="btn-check">开机自检</button>
+          <button type="button" class="btn" id="voice-toggle" aria-expanded="false" aria-controls="voice-panel">语音控制</button>
+        </div>
+      </section>
 
-      <div class="grid-2">
+      <section class="card voice-panel" id="voice-panel" hidden aria-labelledby="voice-heading">
+        <header class="panel-heading"><h2 id="voice-heading">语音控制</h2><span>录音上传 · 识别服务待联调</span></header>
+        <div class="voice-inputs">
+          <button class="btn" type="button" id="voice-record">开始录音</button>
+          <button class="btn" type="button" id="voice-stop" disabled>结束录音</button>
+          <label class="voice-upload">上传音频<input id="voice-file" type="file" accept="audio/*,.wav,.webm,.mp3,.m4a,.ogg"></label>
+        </div>
+        <audio id="voice-audio" controls hidden></audio>
+        <button class="btn" type="button" id="voice-recognize" disabled>提交语音识别</button>
+        <p id="voice-status" class="voice-feedback" role="status" aria-live="polite">支持启动、停止和开机自检</p>
+        <div class="voice-preview">
+          <label for="voice-text">识别文字／手动测试</label>
+          <input id="voice-text" type="text" placeholder="输入“开始分拣”等文字测试流程" autocomplete="off">
+          <button class="btn" type="button" id="voice-parse">解析指令</button>
+        </div>
+        <p class="panel-hint">提交音频获取识别文字，也可手动输入测试。解析后确认执行。</p>
+        <div class="voice-result">
+          <span id="voice-intent" role="status">等待解析</span>
+          <button class="btn btn-primary" type="button" id="voice-confirm" disabled>确认执行</button>
+        </div>
+      </section>
+
+      <div class="workbench-grid">
+        <section class="card workspace-panel">
+          <header class="panel-heading">
+            <h2>工作区</h2>
+            <div class="view-switch" role="group" aria-label="工作区视图">
+              <button type="button" id="view-map" aria-pressed="true" aria-controls="map-view">坐标视图</button>
+              <button type="button" id="view-camera" aria-pressed="false" aria-controls="camera-view">相机画面</button>
+            </div>
+          </header>
+          <div id="map-view">
+          <canvas id="workspace-map" width="1440" height="792" aria-label="现场布局示意：上方是方块放置区，下方是机械臂底座，左侧从上到下为黄绿投放区，右侧从上到下为红蓝投放区"></canvas>
+          <div class="map-caption">
+            <span>抓取坐标（mm） · 描边标示目标投放区</span>
+            <span id="map-target"></span>
+          </div>
+          </div>
+          <div id="camera-view" hidden>
+            <div class="camera-placeholder">
+              <strong>相机未接入</strong>
+              <span>接入机械臂的视频服务后显示实时画面</span>
+            </div>
+          </div>
+          <section class="task-summary" aria-labelledby="task-heading">
+            <div class="review-banner" id="review-banner" hidden>
+              <span id="review-label"></span>
+              <button type="button" class="text-button" id="task-follow">返回实时任务</button>
+            </div>
+            <header class="panel-heading">
+              <h2 id="task-heading" tabindex="-1">分拣任务</h2>
+              <div class="task-actions">
+                <span id="task-source"></span>
+                <a id="task-capture-link" hidden>查看任务抓拍</a>
+              </div>
+            </header>
+            <p class="task-empty" id="task-empty">启动任务后，这里会显示目标和分拣结果。</p>
+            <div id="task-overview" hidden>
+              <div class="task-flow" aria-label="识别颜色、目标投放区和任务状态">
+                <span id="task-color"></span><span aria-hidden="true">→</span>
+                <span id="task-bin"></span><span id="task-status"></span>
+              </div>
+              <dl class="task-details">
+                <div><dt>抓取坐标 XYZ</dt><dd id="task-position"></dd></div>
+                <div><dt>任务耗时</dt><dd id="task-duration"></dd></div>
+              </dl>
+            </div>
+            <p class="task-error" id="task-error" hidden></p>
+          </section>
+        </section>
+        <div class="workbench-controls">
         <section class="card">
-          <h2>开机自检</h2>
+          <header class="panel-heading">
+            <h2>最新抓拍</h2>
+            <a href="pages/captures.html">抓拍记录 →</a>
+          </header>
+          <div id="latest-capture"></div>
+        </section>
+        <details class="card self-check" id="check-panel">
+          <summary>自检结果 <span id="check-summary">尚未自检</span></summary>
           <ul class="check-list" id="check-list"></ul>
           <p class="panel-hint" id="check-hint"></p>
-        </section>
-
-        <section class="card">
-          <h2>控制</h2>
-          <div class="control-group">
-            <button type="button" class="btn btn-primary" id="btn-start">启动任务</button>
-            <button type="button" class="btn btn-danger" id="btn-stop">停止任务</button>
-            <button type="button" class="btn" id="btn-check">开机自检</button>
-            <span class="control-divider"></span>
-            <select id="demo-select" aria-label="演示动作"></select>
-            <button type="button" class="btn" id="btn-demo">执行演示动作</button>
-          </div>
-          <p class="panel-hint" id="demo-hint"></p>
-        </section>
+        </details>
+        </div>
       </div>
 
-      <section class="card">
-        <h2>实时事件</h2>
+      <section class="card workbench-events">
+        <header class="panel-heading">
+          <h2>最近分拣事件</h2>
+          <a href="pages/records.html">查看任务记录 →</a>
+        </header>
+        <p class="event-help" id="event-help" hidden>点击任务编号，在工作区查看对应的抓取点和结果。</p>
         <ul class="feed" id="feed"></ul>
       </section>
     </main>
   </div>
 
   <script type="module" src="assets/js/pages/monitor.js"></script>
+  <script type="module" src="assets/js/pages/voice.js"></script>
 </body>
 </html>
