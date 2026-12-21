@@ -1,5 +1,5 @@
 import { APP } from '../core/config.js';
-import { renderSidebar } from '../core/ui.js';
+import { renderSidebar } from '../core/ui.js?v=nav-stats-3';
 import { captureFrame, captureInfo, captureTime, loadCaptures } from '../core/captures.js';
 
 const gallery = document.getElementById('capture-gallery');

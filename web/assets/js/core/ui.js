@@ -8,7 +8,6 @@ const NAV = [
   { id: 'captures', label: '抓拍记录', href: 'pages/captures.html', icon: '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3"/>' },
   { id: 'records',  label: '任务记录', href: 'pages/records.html',  icon: '<path d="M8 6h11M8 12h11M8 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none"/>' },
   { id: 'stats',    label: '分类统计', href: 'pages/stats.html',    icon: '<path d="M5 20V12M12 20V5M19 20V9"/>' },
-  { id: 'settings', label: '参数配置', href: 'pages/settings.html', icon: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.2M12 18.8V21M21 12h-2.2M5.2 12H3M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6M18.4 18.4l-1.6-1.6M7.2 7.2L5.6 5.6"/>' },
 ];
 
 /** 渲染左侧导航,activeId 为当前页 id */
@@ -37,7 +36,7 @@ export function renderSidebar(activeId) {
   for (const item of NAV) {
     const a = document.createElement('a');
     a.className = 'nav-item' + (item.id === activeId ? ' active' : '');
-    a.href = base + item.href;
+    a.href = base + item.href + '?v=nav-stats-3';
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('aria-hidden', 'true');
@@ -106,7 +105,7 @@ export const fmt = {
   },
   /** 抓取坐标(x,y,z),未知坐标用 — (契约约定 null 不用 0 代替) */
   coord(ev) {
-    return [ev.x_mm, ev.y_mm, ev.z_mm].map((v) => (v == null ? '—' : v)).join(', ');
+    return [ev.x_mm, ev.y_mm, ev.z_mm].map((v) => (Number.isFinite(v) ? v.toFixed(2) : '—')).join(', ');
   },
   shortId(id) {
     return id && id.length > 10 ? id.slice(0, 6) + '…' : (id || '—');

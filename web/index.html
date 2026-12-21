@@ -6,9 +6,10 @@
   <title>运行监控 · 机械臂垃圾分拣</title>
   <link rel="stylesheet" href="assets/css/base.css">
   <link rel="stylesheet" href="assets/css/pages.css">
-  <link rel="stylesheet" href="assets/css/workbench.css">
+  <link rel="stylesheet" href="assets/css/workbench.css?v=task-reports-2">
   <link rel="stylesheet" href="assets/css/captures.css">
-</head>
+  <link rel="stylesheet" href="assets/css/voice.css?v=upload-2">
+<style>.trajectory-controls{margin:16px 0;padding:14px 16px;background:#f4f8fc;border:1px solid #dbe5ef;border-radius:12px}.trajectory-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.trajectory-toolbar strong{margin-right:auto}.trajectory-toolbar label{display:flex;align-items:center;gap:6px;font-size:14px}.trajectory-toolbar select{padding:7px;border:1px solid #cbd9e8;border-radius:7px;background:white}.trajectory-controls p{font-size:14px;line-height:1.6;margin:10px 0 0}.trajectory-controls .panel-hint{font-size:12px;color:#627d99}</style><style id="hide-settings-nav">#sidebar .side-nav a[href*="settings.html"]{display:none!important}</style></head>
 <body data-page="monitor">
   <div class="app">
     <aside id="sidebar"></aside>
@@ -20,33 +21,48 @@
       <section class="card workbench-toolbar" aria-label="设备状态和任务控制">
         <div class="hero" id="hero"></div>
         <div class="control-group">
-          <button type="button" class="btn btn-primary" id="btn-start">启动任务</button>
-          <button type="button" class="btn btn-danger" id="btn-stop">停止任务</button>
-          <button type="button" class="btn" id="btn-check">开机自检</button>
+          <button type="button" class="btn btn-primary" id="btn-start" disabled>启动任务</button>
+          <button type="button" class="btn btn-danger" id="btn-stop" disabled>停止任务</button>
+          <button type="button" class="btn" id="btn-check" disabled>开机自检</button>
           <button type="button" class="btn" id="voice-toggle" aria-expanded="false" aria-controls="voice-panel">语音控制</button>
         </div>
       </section>
 
       <section class="card voice-panel" id="voice-panel" hidden aria-labelledby="voice-heading">
-        <header class="panel-heading"><h2 id="voice-heading">语音控制</h2><span>录音上传 · 识别服务待联调</span></header>
-        <div class="voice-inputs">
-          <button class="btn" type="button" id="voice-record">开始录音</button>
-          <button class="btn" type="button" id="voice-stop" disabled>结束录音</button>
-          <label class="voice-upload">上传音频<input id="voice-file" type="file" accept="audio/*,.wav,.webm,.mp3,.m4a,.ogg"></label>
+        <header class="panel-heading"><h2 id="voice-heading">语音控制</h2><span class="panel-hint">WeNet · 开发板真实识别</span></header>
+        <ol class="voice-steps" aria-label="语音操作流程"><li id="voice-step-record" data-active="true">01 说出指令</li><li id="voice-step-recognize">02 识别指令</li><li id="voice-step-confirm">03 现场确认</li></ol>
+        <div class="voice-layout">
+          <div class="voice-speak">
+            <button class="voice-mic" type="button" id="voice-record"><span aria-hidden="true">●</span> 点击说话</button>
+            <div class="voice-upload-entry"><span>或使用已有语音</span><button class="btn" type="button" id="voice-upload-button">上传语音文件</button>
+              <input id="voice-file" type="file" accept="audio/*,.wav,.mp3,.m4a,.webm,.weba,.ogg,.flac,.aac,.opus,.amr" hidden>
+              <small>常见音频格式 · 20MB以内 · 最长14秒</small></div>
+            <p class="voice-examples">说完再次点击，自动提交识别<br>试试：<strong>“只夹蓝块” “全部分拣” “先夹红块”</strong><br>建议2～5秒，最多14秒</p>
+          </div>
+          <div>
+            <p id="voice-status" class="voice-status" role="status" aria-live="polite">点击麦克风，说一句机械臂指令。</p>
+            <div id="voice-candidates" class="voice-candidates" aria-label="选择识别候选指令" hidden></div>
+            <article id="voice-command-card" class="voice-command-card" hidden aria-label="待核对的机械臂指令">
+              <span id="voice-command-chip" class="voice-chip"></span><h3 id="voice-command-title"></h3>
+              <p id="voice-command-rule"></p><p id="voice-command-destination"></p>
+            </article>
+
+            <p id="voice-execution-hint" class="voice-execution-hint"></p>
+          </div>
         </div>
-        <audio id="voice-audio" controls hidden></audio>
-        <button class="btn" type="button" id="voice-recognize" disabled>提交语音识别</button>
-        <p id="voice-status" class="voice-feedback" role="status" aria-live="polite">支持启动、停止和开机自检</p>
-        <div class="voice-preview">
-          <label for="voice-text">识别文字／手动测试</label>
-          <input id="voice-text" type="text" placeholder="输入“开始分拣”等文字测试流程" autocomplete="off">
-          <button class="btn" type="button" id="voice-parse">解析指令</button>
-        </div>
-        <p class="panel-hint">提交音频获取识别文字，也可手动输入测试。解析后确认执行。</p>
-        <div class="voice-result">
-          <span id="voice-intent" role="status">等待解析</span>
-          <button class="btn btn-primary" type="button" id="voice-confirm" disabled>确认执行</button>
-        </div>
+        <section id="voice-file-card" class="voice-file-card" hidden aria-label="当前语音文件">
+          <div class="voice-file-head"><div><strong id="voice-file-name"></strong><p id="voice-file-meta"></p></div><button class="text-button" id="voice-file-clear" type="button">移除</button></div>
+          <audio id="voice-audio" controls hidden></audio><p id="voice-file-state" class="panel-hint" role="status"></p>
+        </section>
+        <details class="voice-details"><summary>查看／修改识别结果</summary>
+          <div class="voice-details-content">
+            <p class="voice-original">模型原始识别：<span id="voice-original">尚无识别结果</span></p>
+            <label for="voice-text">修改指令文字（修改后自动解析）<input id="voice-text" type="text" placeholder="例如：只夹蓝块" autocomplete="off" maxlength="500"></label>
+
+            <div class="voice-detail-actions"><button class="btn" type="button" id="voice-recognize" disabled>重新识别这段录音</button><button class="btn" type="button" id="voice-apply-text" disabled>应用修改并核对现场</button></div>
+            <p class="panel-hint">模型原文保留供核对；声学候选不是准确率。上传后自动识别，所有运动指令仍需现场确认。</p>
+          </div>
+        </details>
       </section>
 
       <div class="workbench-grid">
@@ -59,19 +75,30 @@
             </div>
           </header>
           <div id="map-view">
+          <div class="combined-map">
           <canvas id="workspace-map" width="1440" height="792" aria-label="现场布局示意：上方是方块放置区，下方是机械臂底座，左侧从上到下为黄绿投放区，右侧从上到下为红蓝投放区"></canvas>
+          <canvas id="motion-map" width="1440" height="792" aria-label="方块搬运位置和轨迹"></canvas>
+          </div>
           <div class="map-caption">
             <span>抓取坐标（mm） · 描边标示目标投放区</span>
             <span id="map-target"></span>
           </div>
+          <p id="coordinate-progress" role="status"></p>
+          <p id="motion-status" role="status">等待位置数据</p>
+          <p id="motion-position">XYZ — · 阶段 —</p>
+          <p id="motion-block">等待检测位置数据</p>
+          <button type="button" class="btn" id="motion-demo">预览模拟位置</button>
+          <button type="button" class="btn" id="motion-clear">清除轨迹</button>
+          <p class="panel-hint">投放区布局保持示意；彩色线为反馈重建路径的示意投影，非连续实测，实际投放待现场核对。</p>
           </div>
           <div id="camera-view" hidden>
-            <div class="camera-placeholder">
-              <strong>相机未接入</strong>
-              <span>接入机械臂的视频服务后显示实时画面</span>
+            <div style="background:#0d1d30;border-radius:12px;min-height:340px;display:grid;place-items:center;padding:16px">
+              <img id="live-camera-image" hidden alt="机械臂摄像头实时画面" style="width:100%;max-height:650px;object-fit:contain">
+              <p id="live-camera-message" role="status" style="color:white">正在连接机械臂摄像头…</p>
             </div>
           </div>
           <section class="task-summary" aria-labelledby="task-heading">
+
             <div class="review-banner" id="review-banner" hidden>
               <span id="review-label"></span>
               <button type="button" class="text-button" id="task-follow">返回实时任务</button>
@@ -91,7 +118,7 @@
               </div>
               <dl class="task-details">
                 <div><dt>抓取坐标 XYZ</dt><dd id="task-position"></dd></div>
-                <div><dt>任务耗时</dt><dd id="task-duration"></dd></div>
+                <div><dt>任务总耗时（含预检与拍照）</dt><dd id="task-duration"></dd><small id="task-motion-duration"></small></div>
               </dl>
             </div>
             <p class="task-error" id="task-error" hidden></p>
@@ -104,6 +131,12 @@
             <a href="pages/captures.html">抓拍记录 →</a>
           </header>
           <div id="latest-capture"></div>
+        </section>
+        <section class="card task-live-reports" id="task-live-reports" aria-label="当前任务执行记录">
+          <header class="panel-heading"><h2>机械臂执行记录</h2><span id="task-report-state" class="panel-hint">等待任务</span></header>
+          <p id="task-report-id" class="panel-hint"></p>
+          <ol id="task-report-list" class="task-report-list" aria-label="机械臂原程序执行步骤"></ol>
+          <p class="panel-hint">来源于本任务原始日志，按步骤顺序更新；收到关节反馈不代表夹取结果已由传感器验证。</p>
         </section>
         <details class="card self-check" id="check-panel">
           <summary>自检结果 <span id="check-summary">尚未自检</span></summary>
@@ -124,7 +157,10 @@
     </main>
   </div>
 
-  <script type="module" src="assets/js/pages/monitor.js"></script>
-  <script type="module" src="assets/js/pages/voice.js"></script>
+  <script type="module" src="assets/js/pages/monitor.js?v=edge2"></script>
+  <script type="module" src="assets/js/pages/voice.js?v=autostart-1"></script>
+  <script type="module" src="assets/js/pages/motion.js?v=trajectory-overlay-2"></script>
+  <script type="module" src="assets/js/pages/board.js?v=edge2"></script>
+  <script type="module" src="assets/js/pages/camera-view.js?v=shared-1"></script>
 </body>
 </html>

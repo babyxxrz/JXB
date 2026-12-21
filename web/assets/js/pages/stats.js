@@ -5,7 +5,7 @@
 
 import { init } from '../core/api.js';
 import { getState, subscribe } from '../core/store.js';
-import { renderSidebar, fmt } from '../core/ui.js';
+import { renderSidebar, fmt } from '../core/ui.js?v=nav-stats-3';
 import { COLORS, COLOR_META, STATUS_META } from '../core/config.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -106,15 +106,8 @@ function emptyHint(body, text) {
   body.appendChild(div);
 }
 
-/** 带淡入的图表重绘:先保持上一帧降低透明度,避免闪烁 */
-function redraw(body, draw) {
-  body.style.opacity = '0.55';
-  setTimeout(() => {
-    body.textContent = '';
-    draw();
-    body.style.opacity = '1';
-  }, 60);
-}
+/** Synchronous replacement within one paint; no repeated fade timers. */
+function redraw(body,draw){body.replaceChildren();draw();}
 
 /* ------------------------------ 数据 ------------------------------ */
 
@@ -370,7 +363,7 @@ function renderDuration() {
   svg.setAttribute('role', 'img');
 
   // Y 轴刻度与网格线
-  for (let v = 0; v <= maxY; v += 5) {
+  for (let v = 0, step = durationTickStep(maxY); v <= maxY; v += step) {
     const y = yAt(v);
     svg.appendChild(svgEl('line', { x1: left, y1: y, x2: right, y2: y, stroke: GRID, 'stroke-width': 1 }));
     svg.appendChild(svgText(left - 8, y + 4, `${v}s`, { anchor: 'end', size: 12 }));
@@ -404,7 +397,7 @@ function renderDuration() {
     attachTip(el.duration, hit, () => ({
       value: `${durations[i].toFixed(1)} s`,
       rows: [
-        { hex, name: `${sm.label} · ${cm.label}色`, text: '' },
+        { hex, name: `${sm?.label||ev.status||'未知状态'} · ${cm?cm.label+'色':'批次任务'}`, text: '' },
         { hex, name: ev.task_id, text: fmt.time(ev.occurred_at_ms) },
       ],
     }));
@@ -442,7 +435,16 @@ function renderDuration() {
 
 /* ------------------------------ 汇总渲染 ------------------------------ */
 
+function durationTickStep(maxY){
+  const raw=Math.max(5,maxY/5),unit=10**Math.floor(Math.log10(raw));
+  return [1,2,5,10].find(n=>n*unit>=raw)*unit;
+}
+let lastRenderKey;
 function render() {
+  // Only the fields consumed by the charts should trigger a redraw.
+  const key=JSON.stringify([el.range.value,filteredEvents().map(e=>[e.task_id,e.status,e.color,e.occurred_at_ms,e.started_at_ms,e.finished_at_ms])]);
+  if(key===lastRenderKey)return;
+  lastRenderKey=key;
   renderKpi();
   redraw(el.colors, renderColors);
   redraw(el.status, renderStatus);
@@ -454,3 +456,6 @@ el.range.addEventListener('change', render);
 init();
 render();
 subscribe(render);
+
+// Expire old records from rolling windows even when no new events arrive.
+setInterval(render,15000);

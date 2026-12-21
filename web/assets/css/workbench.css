@@ -175,6 +175,12 @@ body[data-page="monitor"] .page-head h1 { font-size: clamp(24px, 2.6vw, 34px); }
 }
 .review-banner[hidden] { display: none; }
 .task-empty { margin: 0; color: var(--ink-3); }
+.motion-panel { margin-bottom: 16px; }
+.motion-panel summary { cursor: pointer; font-weight: 600; }
+#motion-map { display: block; width: 100%; border-radius: 8px; }
+.combined-map { position: relative; }
+.combined-map #motion-map { position: absolute; inset: 0; height: 100%; pointer-events: none; }
+#motion-position, #motion-status { font-size: 12px; color: var(--ink-2); }
 .task-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 10px; }
 .task-flow #task-status { border-left: 1px solid var(--hairline); padding-left: 10px; }
 .task-details {
@@ -217,3 +223,21 @@ body[data-page="monitor"] .page-head h1 { font-size: clamp(24px, 2.6vw, 34px); }
 @media (max-width: 1000px) {
   .workbench-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* One real-task toolbar and a compact service detail panel. */
+.board-connection { margin-bottom: 20px; }
+.board-connection-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+.board-connection > p { margin:8px 0; }
+.board-diagnostics { margin-top:8px; font-size:12px; color:var(--ink-2); }
+.board-diagnostics summary { cursor:pointer; }
+.board-diagnostics pre { max-height:260px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+.real-task-dialog { border:1px solid var(--hairline); border-radius:16px; padding:24px; width:min(560px, calc(100vw - 48px)); max-height:85vh; overflow:auto; color:var(--ink-1); }
+.real-task-dialog::backdrop { background:#172c4580; }
+.real-task-dialog form > label:first-of-type { display:block; margin-bottom:8px; }
+.real-task-dialog select { display:block; width:100%; padding:10px; border:1px solid #b7c9dd; border-radius:8px; background:white; }
+.real-task-dialog .scene-confirm { display:flex; align-items:flex-start; gap:10px; margin:18px 0; line-height:1.7; }
+.real-task-dialog .scene-confirm input { margin-top:7px; flex-shrink:0; }
+.real-task-dialog [data-dialog-error] { color:var(--danger); }
+.real-task-dialog .control-group { justify-content:flex-end; margin-top:16px; }
+
+.task-live-reports{min-width:0}.task-live-reports h2{font-size:17px}.task-live-reports #task-report-id{overflow-wrap:anywhere;font-size:12px}.task-report-list{list-style:none;margin:14px 0;padding:0;max-height:420px;overflow:auto;overscroll-behavior:contain}.task-report-item{padding:12px 0;border-bottom:1px solid #e9eef5}.task-report-item>div{display:flex;justify-content:space-between;align-items:start;gap:12px}.task-report-item strong{font-size:13px;color:#254261;font-weight:550}.task-report-item small{display:block;font-size:11px;color:#70849a;margin-top:6px;line-height:1.6}.task-report-badge{font-size:11px;color:#557b9c;white-space:nowrap}#task-motion-duration{display:block;color:#6b819a;font-size:12px;margin-top:7px}

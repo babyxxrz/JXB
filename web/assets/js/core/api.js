@@ -3,20 +3,55 @@
 // real 模式:轮询后端 HTTP 接口(周期 ≤1s),后端就绪后将 APP.api.mode 改为 'real' 即可。
 
 import { APP } from './config.js';
+import { initRealData } from './real-data.js?v=preview-sync-4';
 import { getState, update, pushEvent } from './store.js';
 import { createMockEngine } from './mock.js';
 import { showToast } from './ui.js';
 
 let engine = null;
+let polling = false;
+let banner;
+let message;
+let retry;
+
+function connection(status, lastSuccess = getState().connection?.lastSuccess || null) {
+  update({ connection: { status, lastSuccess } });
+  if (!banner) return;
+  const labels = { connecting: '正在连接控制服务…', online: '控制服务在线',
+    disconnected: '控制服务已断开，设备状态和记录保留上次结果',
+    stale: '控制数据已过期，正在尝试重新连接' };
+  message.textContent = labels[status] + (lastSuccess ? ' · 最近更新 ' + new Date(lastSuccess).toLocaleTimeString() : '');
+  banner.style.background = status === 'online' ? '#edf7ef' : '#fff2df';
+  retry.disabled = polling;
+}
 
 /** 页面加载时调用一次,建立数据通道 */
 export function init() {
+  if (APP.api.boardUnified) { initRealData(); return; }
   if (APP.api.mode === 'mock') {
+    update({ connection: { status: 'simulation', lastSuccess: null } });
     engine = createMockEngine();
     return;
   }
+  banner = document.createElement('div');
+  banner.className = 'card';
+  banner.style.marginBottom = '16px';
+  message = document.createElement('span');
+  message.setAttribute('role', 'status');
+  retry = document.createElement('button');
+  retry.className = 'btn';
+  retry.textContent = '重新连接';
+  retry.style.marginLeft = '12px';
+  retry.addEventListener('click', pollReal);
+  banner.append(message, retry);
+  document.querySelector('.page-head')?.after(banner);
+  connection('connecting');
   pollReal();
   setInterval(pollReal, APP.api.pollMs);
+  setInterval(() => {
+    const current = getState().connection;
+    if (current?.status === 'online' && Date.now() - current.lastSuccess > 4000) connection('stale');
+  }, 500);
 }
 
 /** 控制指令(task_command 契约:start / stop,返回 accepted) */
@@ -77,9 +112,15 @@ export const configApi = {
 /* ------------------------------ real 模式 ------------------------------ */
 
 async function sendCommand(body) {
+  if (APP.api.boardUnified) { showToast('请在真实任务入口确认后操作', 'error'); return { accepted:false, error_code:'USE_REAL_TASK_ENTRY' }; }
+  if (body.action !== 'stop' && getState().connection?.status !== 'online') {
+    showToast('控制连接未恢复，请先重新连接', 'error');
+    return { accepted: false, error_code: 'CONTROL_UNAVAILABLE' };
+  }
   try {
     const res = await fetch(`${APP.api.baseUrl}/command`, {
       method: 'POST',
+      signal: AbortSignal.timeout(5000),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ request_id: crypto.randomUUID(), ...body }),
     });
@@ -88,19 +129,27 @@ async function sendCommand(body) {
     if (!data.accepted) showToast(`指令未接受:${data.error_code || '未知错误'}`, 'error');
     return data;
   } catch {
+    connection('disconnected');
     showToast('无法连接后端服务', 'error');
     return { accepted: false, error_code: 'CONTROL_UNAVAILABLE' };
   }
 }
 
 async function pollReal() {
+  if (polling) return;
+  polling = true;
+  if (retry) retry.disabled = true;
   try {
     const [stateRes, eventsRes] = await Promise.all([
-      fetch(`${APP.api.baseUrl}/state`),
-      fetch(`${APP.api.baseUrl}/events?since=${getState().events[0]?.event_id || ''}`),
+      fetch(`${APP.api.baseUrl}/state`, { signal: AbortSignal.timeout(3000), cache: 'no-store' }),
+      fetch(`${APP.api.baseUrl}/events?since=${encodeURIComponent(getState().events[0]?.event_id || '')}`, { signal: AbortSignal.timeout(3000), cache: 'no-store' }),
     ]);
+    if (!stateRes.ok || !eventsRes.ok) throw new Error('HTTP failure');
     const device = await stateRes.json();
     const events = await eventsRes.json();
+    if (!['idle', 'running', 'stopping', 'fault'].includes(device.state) || !Array.isArray(events)) {
+      throw new Error('Invalid response');
+    }
     update({
       device: { state: device.state },
       selfCheck: {
@@ -109,12 +158,16 @@ async function pollReal() {
         checkedAt: device.self_check?.checked_at_ms ?? null,
       },
     });
+    connection('online', Date.now());
     // 后端按 event_id 去重,前端再兜底一次(幂等入库)
     const known = new Set(getState().events.map((e) => e.event_id));
     for (const ev of (events || []).reverse()) {
       if (!known.has(ev.event_id)) pushEvent(ev);
     }
   } catch {
-    /* 轮询失败保持上一帧数据,不打扰页面 */
+    connection('disconnected');
+  } finally {
+    polling = false;
+    if (retry) retry.disabled = false;
   }
 }

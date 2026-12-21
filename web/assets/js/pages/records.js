@@ -3,7 +3,7 @@
 
 import { init } from '../core/api.js';
 import { getState, subscribe } from '../core/store.js';
-import { renderSidebar, badge, fmt } from '../core/ui.js';
+import { renderSidebar, badge, fmt } from '../core/ui.js?v=nav-stats-3';
 import { COLORS, COLOR_META, STATUS_META, ERROR_META } from '../core/config.js';
 
 const PAGE_SIZE = 20;
@@ -128,5 +128,9 @@ function renderRow(ev) {
 
   // 数字列使用等宽数字,纵向对齐
   for (const i of [0, 1, 4, 5]) tr.children[i].className = 'num';
+  const taskLink=document.createElement('a');taskLink.textContent=ev.task_id;taskLink.href=`../index.html?${new URLSearchParams({task:ev.task_id})}`;tr.children[1].replaceChildren(taskLink);
+  const link=document.createElement('a'); link.textContent='查看本任务照片'; link.href=`captures.html?${new URLSearchParams({task:ev.task_id})}`;
+  if(ev.capture_id) tr.children[1].append(document.createElement('br'),link);
+  tr.title='真实任务编号与工作区、抓拍一致；完成依据为控制器记录';
   return tr;
 }

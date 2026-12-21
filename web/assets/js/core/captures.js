@@ -44,19 +44,19 @@ export async function loadCaptures() {
   if (!Array.isArray(captures)) throw new Error('抓拍数据格式不正确');
   return captures.filter((item) => item.capture_id && item.image_url
     && Number.isFinite(item.captured_at_ms) && item.width > 0 && item.height > 0)
-    .sort((a, b) => b.captured_at_ms - a.captured_at_ms)
+    // Preserve receiver order from the real archive; do not reorder by unverified device clocks.
     .slice(0, limit);
 }
 
 export function captureTime(ms) {
   return new Intl.DateTimeFormat('sv-SE', {
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit',
+    timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit',
     minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3, hourCycle: 'h23',
   }).format(ms);
 }
 
 export function captureInfo(capture) {
-  return [capture.simulated ? '模拟抓拍' : '', capture.position, capture.task_id]
+  return [capture.simulated ? '模拟抓拍' : '', capture.position, (capture.recognized_points || []).map(p => `${COLOR_META[p.color]?.label || p.color}色 · XY ${Number(p.x_mm).toFixed(2)}, ${Number(p.y_mm).toFixed(2)} mm`).join('；'), capture.task_id, capture.time_basis === 'image_file_mtime' ? '设备文件时间（UTC+8；设备时钟待核验）' : '']
     .filter(Boolean).join(' · ');
 }
 
@@ -88,6 +88,7 @@ export function captureFrame(capture, annotated = true) {
     const img = document.createElement('img');
     img.alt = '机械臂抓拍';
     img.src = capture.image_url;
+    img.addEventListener('error', () => { img.hidden = true; const error = document.createElement('p'); error.textContent = '本次真实照片加载失败'; frame.append(error); }, { once: true });
     frame.append(img);
   }
   if (annotated) {
