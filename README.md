@@ -4,6 +4,17 @@
 
 **协作约定见 [docs/协作规范.md](docs/协作规范.md),接口样例消息见 [docs/接口样例.md](docs/接口样例.md)。**
 
+
+## 结题运行入口
+
+完整设备连接、板端启动、语音、分拣操作与排障步骤见 [结题 README 运行说明](docs/结题README运行说明.md)。该文档保留交付电脑的机械臂项目路径。只克隆本仓库时，电脑端可在仓库根目录执行以下命令。
+
+    py -3 -m venv .venv
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./启动结题工作台.ps1 -Python ./.venv/Scripts/python.exe -InstallDependencies
+
+运行前按说明准备板端服务和 9102 SSH 转发，随后打开 http://127.0.0.1:8001/ 。保持启动窗口运行。
+
+仓库内启动脚本默认以仓库自身为 RepoPath，运行数据保存在“网页板端接入/workbench_data”。该目录由服务自动创建，已在 Git 中忽略。原机械臂项目的同名脚本仍默认指向相邻的“机械臂前端界面/JXB”目录。两份脚本仅默认 RepoPath 不同。
 ## 目录结构
 
 ```

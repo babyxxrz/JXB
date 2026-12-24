@@ -19,3 +19,6 @@ server/data/
 *.db-shm
 
 
+
+# 结题启动脚本生成的本机记录与照片
+网页板端接入/workbench_data/
